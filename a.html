@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invitación de Graduación</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- ESTILOS GENERALES (ELEGANT GOLD) --- */
+        :root {
+            --gold: #D4AF37;
+            --gold-light: #FFD700;
+            --black: #050505;
+            --dark-gray: #1a1a1a;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--black);
+            font-family: 'Playfair Display', serif;
+            color: var(--gold);
+            overflow: hidden; /* Para que el fondo 3D ocupe todo */
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0; /* Al fondo */
+            pointer-events: auto; /* Para que sea interactivo con el mouse */
+        }
+
+        /* --- PANTALLA DE INICIO (SOBRE) --- */
+        #envelope-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+            cursor: pointer;
+        }
+
+        .envelope-icon {
+            font-size: 80px;
+            color: var(--gold);
+            animation: pulse 2s infinite;
+        }
+
+        .click-text {
+            margin-top: 20px;
+            font-family: 'Lato', sans-serif;
+            letter-spacing: 2px;
+            color: white;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); text-shadow: 0 0 10px var(--gold); }
+            50% { transform: scale(1.1); text-shadow: 0 0 25px var(--gold-light); }
+            100% { transform: scale(1); text-shadow: 0 0 10px var(--gold); }
+        }
+
+        /* --- TARJETA DE INVITACIÓN --- */
+        #invitation-card {
+            position: relative;
+            z-index: 10; /* Encima del fondo */
+            background: rgba(10, 10, 10, 0.85);
+            border: 2px solid var(--gold);
+            padding: 40px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+            border-radius: 10px;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1.5s ease;
+            display: none; /* Oculto al inicio */
+            backdrop-filter: blur(5px);
+            max-height: 90vh;
+            overflow-y: auto; /* Scroll si la pantalla es muy pequeña */
+        }
+
+        /* IMAGEN DEL GRADUADO */
+        .grad-photo-container {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px auto;
+            border: 3px solid var(--gold);
+            padding: 5px;
+            border-radius: 5px; /* Ligeramente redondeado */
+            box-shadow: 0 0 15px var(--gold);
+        }
+
+        .grad-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Asegura que la foto llene el cuadrado sin deformarse */
+            display: block;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin: 10px 0;
+            background: linear-gradient(to right, #BF953F, #FCF6BA, #B38728, #FBF5B7, #AA771C);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .message {
+            font-family: 'Lato', sans-serif;
+            color: #ccc;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        /* CUENTA REGRESIVA */
+        #countdown {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 25px 0;
+            font-family: 'Lato', sans-serif;
+        }
+
+        .time-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .time-val {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--gold-light);
+        }
+
+        .time-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        /* BOTONES */
+        .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 12px 20px;
+            text-decoration: none;
+            font-family: 'Lato', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            cursor: pointer;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: var(--gold);
+            color: var(--black);
+            box-shadow: 0 0 15px var(--gold);
+        }
+
+        /* Ocultar reproductor de YouTube */
+        #youtube-player {
+            display: none;
+        }
+
+        /* Responsive para móviles */
+        @media (max-width: 600px) {
+            #invitation-card {
+                padding: 20px;
+                width: 85%;
+            }
+            .grad-photo-container {
+                width: 150px;
+                height: 150px;
+            }
+            h1 { font-size: 1.8rem; }
+        }
+    </style>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="youtube-player"></div>
+
+    <div id="envelope-overlay" onclick="openInvitation()">
+        <div class="envelope-icon">✉️</div>
+        <div class="click-text">Haz click para abrir</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="invitation-card">
+        
+        <div class="grad-photo-container">
+            <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Graduado" class="grad-photo">
+        </div>
+
+        <h1>¡Me Gradué!</h1>
+        
+        <div class="message">
+            Con inmensa alegría quiero compartir contigo este logro tan especial.
+            <br>¡Celebremos juntos este gran momento!
+        </div>
+
+        <div id="countdown">
+            <div class="time-box"><span class="time-val" id="days">00</span><span class="time-label">Días</span></div>
+            <div class="time-box"><span class="time-val" id="hours">00</span><span class="time-label">Hs</span></div>
+            <div class="time-box"><span class="time-val" id="minutes">00</span><span class="time-label">Min</span></div>
+            <div class="time-box"><span class="time-val" id="seconds">00</span><span class="time-label">Seg</span></div>
+        </div>
+
+        <div class="btn-container">
+            <a href="https://goo.gl/maps/TU_ENLACE_AQUI" target="_blank" class="btn">📍 Ver Ubicación</a>
+            
+            <a href="https://wa.me/591XXXXXXXX?text=Hola,%20confirmo%20mi%20asistencia%20a%20tu%20graduación" target="_blank" class="btn">✅ Confirmar Asistencia</a>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DE YOUTUBE ---
+        var player;
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('youtube-player', {
+                height: '0',
+                width: '0',
+                videoId: 'a5rlgE6dcBY', // ID de Bad Bunny - Después de la Playa
+                playerVars: {
+                    'playsinline': 1,
+                    'start': 64, // Empieza en el segundo 64 (Mambo)
+                    'controls': 0
+                },
+                events: {
+                    'onReady': onPlayerReady
+                }
+            });
+        }
+
+        function onPlayerReady(event) {
+            // El video está listo, pero espera al click para sonar
+            console.log("Video cargado y listo para el mambo");
+        }
+
+        // Cargar API de YouTube asíncronamente
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+
+        // --- 2. FUNCIÓN DE APERTURA (INTERACCIÓN) ---
+        function openInvitation() {
+            // Ocultar sobre
+            const envelope = document.getElementById('envelope-overlay');
+            envelope.style.opacity = '0';
+            setTimeout(() => {
+                envelope.style.display = 'none';
+            }, 1000);
+
+            // Mostrar tarjeta
+            const card = document.getElementById('invitation-card');
+            card.style.display = 'block';
+            // Pequeño delay para permitir la transición CSS
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100);
+
+            // REPRODUCIR MÚSICA
+            if(player && player.playVideo) {
+                player.setVolume(100);
+                player.seekTo(64); // Asegurar que salte al segundo 64
+                player.playVideo();
+            }
+        }
+
+
+        // --- 3. CUENTA REGRESIVA ---
+        // CAMBIAR: Pon aquí la fecha de tu evento
+        const eventDate = new Date("December 31, 2025 20:00:00").getTime();
+
+        const timer = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = eventDate - now;
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById("days").innerText = days;
+            document.getElementById("hours").innerText = hours;
+            document.getElementById("minutes").innerText = minutes;
+            document.getElementById("seconds").innerText = seconds;
+
+            if (distance < 0) {
+                clearInterval(timer);
+                document.getElementById("countdown").innerHTML = "¡ES HOY!";
+            }
+        }, 1000);
+
+
+        // --- 4. FONDO 3D (BOLITAS DORADAS) con THREE.JS ---
+        const scene = new THREE.Scene();
+        // Fondo negro profundo
+        scene.background = new THREE.Color(0x050505); 
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Crear partículas (Bolitas doradas)
+        const geometry = new THREE.SphereGeometry(0.2, 32, 32);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xFFD700, // Oro
+            metalness: 0.7,
+            roughness: 0.2
+        });
+
+        const spheres = [];
+        // Crear 100 bolitas
+        for(let i = 0; i < 100; i++) {
+            const sphere = new THREE.Mesh(geometry, material);
+            
+            // Posición aleatoria
+            sphere.position.x = (Math.random() - 0.5) * 20;
+            sphere.position.y = (Math.random() - 0.5) * 20;
+            sphere.position.z = (Math.random() - 0.5) * 10;
+            
+            // Velocidad aleatoria para movimiento
+            sphere.userData = {
+                velX: (Math.random() - 0.5) * 0.02,
+                velY: (Math.random() - 0.5) * 0.02
+            };
+
+            scene.add(sphere);
+            spheres.push(sphere);
+        }
+
+        // Luces para que brille el dorado
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xffffff, 1);
+        pointLight.position.set(5, 5, 5);
+        scene.add(pointLight);
+
+        camera.position.z = 5;
+
+        // Animación del mouse
+        let mouseX = 0;
+        let mouseY = 0;
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Mover las bolitas suavemente
+            spheres.forEach(sphere => {
+                sphere.position.x += sphere.userData.velX;
+                sphere.position.y += sphere.userData.velY;
+                
+                // Efecto interactivo sutil con el mouse
+                sphere.position.x += (mouseX * 0.01);
+                sphere.position.y += (mouseY * 0.01);
+
+                // Rotación suave
+                sphere.rotation.x += 0.01;
+                sphere.rotation.y += 0.01;
+
+                // Rebotar si se van muy lejos (loop infinito)
+                if(Math.abs(sphere.position.x) > 10) sphere.position.x *= -0.9;
+                if(Math.abs(sphere.position.y) > 10) sphere.position.y *= -0.9;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Ajustar al cambiar tamaño de ventana
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
